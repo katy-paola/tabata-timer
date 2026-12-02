@@ -1,4 +1,4 @@
-import { loadPrefs, setPrefs } from './alerts';
+import { clampVolume, loadPrefs, setPrefs, setVolume } from './alerts';
 import { parseConfig, type RawConfig } from './configForm';
 import { buildPlan } from './plan';
 import { formatClock } from './format';
@@ -7,6 +7,13 @@ import { DEFAULT_CONFIG, type WorkoutConfig } from './types';
 const STORAGE_KEY = 'tabata.config.v1';
 const DEFAULT_REST_KEY = 'tabata.seriesRestDefault.v1';
 const SERIES_REST_DEFAULT = 60;
+
+/** Recarga el formulario con lo que hay guardado (se usa al importar un respaldo). */
+let refreshForm: (() => void) | null = null;
+
+export function refreshConfigForm(): void {
+  refreshForm?.();
+}
 
 export function loadConfig(): WorkoutConfig {
   try {
@@ -22,10 +29,18 @@ export function saveConfig(config: WorkoutConfig): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
 }
 
-function loadSeriesRestDefault(): number {
+export function loadSeriesRestDefault(): number {
   const stored = localStorage.getItem(DEFAULT_REST_KEY);
   const n = stored !== null && /^\d+$/.test(stored) ? Number(stored) : SERIES_REST_DEFAULT;
   return n;
+}
+
+export function saveSeriesRestDefault(value: number): void {
+  try {
+    localStorage.setItem(DEFAULT_REST_KEY, String(Math.max(0, Math.floor(value))));
+  } catch {
+    // Sin almacenamiento: se queda solo en esta sesión.
+  }
 }
 
 export function initConfigScreen(onSave: (config: WorkoutConfig) => void): void {
@@ -34,6 +49,8 @@ export function initConfigScreen(onSave: (config: WorkoutConfig) => void): void 
   const restsFieldset = document.getElementById('series-rests') as HTMLFieldSetElement;
   const soundToggle = document.getElementById('pref-sound') as HTMLInputElement;
   const vibrationToggle = document.getElementById('pref-vibration') as HTMLInputElement;
+  const volumeInput = document.getElementById('pref-volume') as HTMLInputElement | null;
+  const volumeOutput = document.getElementById('pref-volume-value') as HTMLOutputElement | null;
   const totalPreview = document.getElementById('total-preview') as HTMLParagraphElement | null;
 
   const inputs = {
@@ -224,13 +241,39 @@ export function initConfigScreen(onSave: (config: WorkoutConfig) => void): void 
   fill(loadConfig());
   wireSteppers();
 
-  const prefs = loadPrefs();
-  soundToggle.checked = prefs.sound;
-  vibrationToggle.checked = prefs.vibration;
-  const savePrefsFromUI = () =>
-    setPrefs({ sound: soundToggle.checked, vibration: vibrationToggle.checked });
-  soundToggle.addEventListener('change', savePrefsFromUI);
-  vibrationToggle.addEventListener('change', savePrefsFromUI);
+  /** Refleja en la pantalla las preferencias guardadas. */
+  function syncAlertsUI(): void {
+    const prefs = loadPrefs();
+    soundToggle.checked = prefs.sound;
+    vibrationToggle.checked = prefs.vibration;
+    if (volumeInput) {
+      volumeInput.value = String(prefs.volume);
+      volumeInput.disabled = !prefs.sound;
+    }
+    if (volumeOutput) volumeOutput.textContent = `${prefs.volume}%`;
+  }
+
+  function saveAlertsFromUI(): void {
+    setPrefs({
+      sound: soundToggle.checked,
+      vibration: vibrationToggle.checked,
+      volume: volumeInput ? clampVolume(Number(volumeInput.value)) : loadPrefs().volume,
+    });
+    syncAlertsUI();
+  }
+
+  syncAlertsUI();
+  soundToggle.addEventListener('change', saveAlertsFromUI);
+  vibrationToggle.addEventListener('change', saveAlertsFromUI);
+  volumeInput?.addEventListener('input', () => {
+    setVolume(clampVolume(Number(volumeInput.value)));
+    syncAlertsUI();
+  });
+
+  refreshForm = () => {
+    fill(loadConfig());
+    syncAlertsUI();
+  };
 
   defaultRestInput.addEventListener('input', () => {
     clocks.restDefault.textContent = formatClock(readDefaultRest());

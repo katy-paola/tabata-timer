@@ -139,11 +139,29 @@
           Sonido
         </label>
         <p class="hint left">En iPhone, el sonido funciona con la pantalla encendida.</p>
+        <div class="stepper-field">
+          <label for="pref-volume">Volumen</label>
+          <div class="volume-row">
+            <input id="pref-volume" type="range" min="0" max="100" step="5" value="50">
+            <output id="pref-volume-value" class="volume-value" for="pref-volume">50%</output>
+          </div>
+          <p class="hint left">Al 50 % es el volumen normal de la app. Sube para que se escuche más fuerte.</p>
+        </div>
         <label class="check">
           <input type="checkbox" id="pref-vibration">
           Vibración
         </label>
         <p class="hint left">Solo tiene efecto en Android.</p>
+      </section>
+
+      <section class="settings-group" aria-labelledby="backup-title">
+        <h2 id="backup-title">Respaldo</h2>
+        <button type="button" id="export-backup" class="secondary">Exportar respaldo (.xlsx)</button>
+        <p class="hint left">Guarda historial, configuración y preferencias en un archivo. Hazlo antes de desinstalar la app.</p>
+        <button type="button" id="import-backup" class="secondary">Importar respaldo</button>
+        <p class="hint left">Recupera el archivo exportado: añade las sesiones y restaura la configuración.</p>
+        <input type="file" id="backup-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        <p id="backup-status" class="hint left" aria-live="polite" hidden></p>
       </section>
     </section>
 

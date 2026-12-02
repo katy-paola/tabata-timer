@@ -42,7 +42,12 @@ body {
   font-family: "Fredoka", "Baloo 2", "Nunito", "Trebuchet MS", "Verdana", system-ui, sans-serif;
   line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
+  /* Sin zoom por doble toque: el pellizco (dos dedos) sigue disponible. */
+  touch-action: manipulation;
 }
+
+/* Lo mismo en los elementos táctiles, por si el gesto empieza en ellos. */
+button, input, a, select, textarea, label { touch-action: manipulation; }
 
 .app {
   max-width: 520px;
@@ -109,6 +114,32 @@ body.keyboard-open .sticky-start { bottom: calc(8px + env(safe-area-inset-bottom
 .check input { width: 22px; height: 22px; accent-color: var(--accent); }
 .hint { margin: 8px 0; color: var(--muted); font-size: 13px; text-align: center; }
 .hint.left { text-align: left; margin: 8px 0 0; }
+.hint.error { color: var(--danger); font-weight: 600; }
+
+/* Control de volumen (Ajustes) */
+.volume-row { display: flex; align-items: center; gap: 12px; }
+#pref-volume {
+  -webkit-appearance: none; appearance: none;
+  flex: 1; min-width: 0; height: 10px; margin: 0;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer; outline: none;
+}
+#pref-volume::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--bg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+#pref-volume::-moz-range-thumb {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--bg);
+}
+#pref-volume:disabled { opacity: 0.45; cursor: default; }
+.volume-value {
+  min-width: 58px; padding: 6px 8px; text-align: center;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
 
 fieldset { margin: 12px 0 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--border); }
 legend { padding: 0 8px 0 0; font-size: 13px; color: var(--muted); }

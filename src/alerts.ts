@@ -1,17 +1,34 @@
 export interface Prefs {
   sound: boolean;
   vibration: boolean;
+  /** Volumen de las alertas, de 0 a 100. 50 = volumen por defecto. */
+  volume: number;
 }
 
 const PREFS_KEY = 'tabata.prefs.v1';
-let prefs: Prefs = { sound: true, vibration: true };
+/** Volumen por defecto: el que tenía la app antes de añadir el control. */
+export const DEFAULT_VOLUME = 50;
+
+let prefs: Prefs = { sound: true, vibration: true, volume: DEFAULT_VOLUME };
+
+export function clampVolume(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_VOLUME;
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+function normalizePrefs(parsed: Partial<Prefs>): Prefs {
+  return {
+    sound: parsed.sound !== false,
+    vibration: parsed.vibration !== false,
+    volume: typeof parsed.volume === 'number' ? clampVolume(parsed.volume) : DEFAULT_VOLUME,
+  };
+}
 
 export function loadPrefs(): Prefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<Prefs>;
-      prefs = { sound: parsed.sound !== false, vibration: parsed.vibration !== false };
+      prefs = normalizePrefs(JSON.parse(raw) as Partial<Prefs>);
     }
   } catch {
     // Preferencias corruptas: se usan los valores por defecto.
@@ -20,7 +37,8 @@ export function loadPrefs(): Prefs {
 }
 
 export function setPrefs(next: Prefs): void {
-  prefs = { ...next };
+  prefs = normalizePrefs(next);
+  applyVolume();
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   } catch {
@@ -28,9 +46,53 @@ export function setPrefs(next: Prefs): void {
   }
 }
 
+/**
+ * Ganancia lineal del control de volumen: 50 % = volumen actual (1),
+ * 100 % = 1,5 veces y 0 % = casi silencio (0,15).
+ */
+export function volumeGain(volume: number): number {
+  const v = clampVolume(volume);
+  return v <= 50 ? 0.15 + (0.85 * v) / 50 : 1 + (0.5 * (v - 50)) / 50;
+}
+
+/** Cambia el volumen de las alertas y lo guarda. */
+export function setVolume(volume: number): void {
+  setPrefs({ ...prefs, volume: clampVolume(volume) });
+}
+
 /* ---------- Sonido (Web Audio) ---------- */
 
 let audioCtx: AudioContext | null = null;
+/** Volumen global de las alertas (control de Ajustes). */
+let master: GainNode | null = null;
+/** Limitador: evita que el sonido sature al subir el volumen. */
+let limiter: DynamicsCompressorNode | null = null;
+
+/**
+ * Por aquí pasan todas las alertas: primero el volumen del usuario y luego un
+ * limitador que recorta lo que sobrepase el máximo sin distorsionar.
+ */
+function audioOutput(ctx: AudioContext): AudioNode {
+  if (!master || !limiter) {
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -0.5;
+    compressor.knee.value = 0;
+    compressor.ratio.value = 20;
+    compressor.attack.value = 0.002;
+    compressor.release.value = 0.12;
+    const gain = ctx.createGain();
+    gain.gain.value = volumeGain(prefs.volume);
+    gain.connect(compressor);
+    compressor.connect(ctx.destination);
+    master = gain;
+    limiter = compressor;
+  }
+  return master;
+}
+
+function applyVolume(): void {
+  if (master) master.gain.value = volumeGain(prefs.volume);
+}
 
 function ensureAudio(): AudioContext | null {
   if (!prefs.sound) return null;
@@ -63,7 +125,7 @@ function schedule(ctx: AudioContext, steps: ToneStep[]): void {
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(peakGain(step.gain ?? 0.22), t + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + step.duration);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(audioOutput(ctx));
     osc.start(t);
     osc.stop(t + step.duration + 0.02);
     t += step.duration + (step.gap ?? 0);
@@ -161,7 +223,7 @@ export function playStarsSound(count: number): void {
       gain.gain.setValueAtTime(0.0001, t);
       gain.gain.exponentialRampToValueAtTime(peakGain(0.1), t + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(audioOutput(ctx));
       osc.start(t);
       osc.stop(t + 0.55);
 
@@ -173,7 +235,7 @@ export function playStarsSound(count: number): void {
       gain2.gain.setValueAtTime(0.0001, t);
       gain2.gain.exponentialRampToValueAtTime(peakGain(0.03), t + 0.02);
       gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-      osc2.connect(gain2).connect(ctx.destination);
+      osc2.connect(gain2).connect(audioOutput(ctx));
       osc2.start(t);
       osc2.stop(t + 0.4);
     }

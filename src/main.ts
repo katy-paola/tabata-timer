@@ -1,5 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { initConfigScreen } from './configScreen';
+import { initBackupScreen } from './backupScreen';
 import { initHistoryScreen, renderProgreso } from './historyScreen';
 import { checkInterruptedSession, initTrainingScreen, isTrainingActive, startWorkout } from './trainingScreen';
 import { show } from './screens';
@@ -23,6 +24,7 @@ registerSW({
 initTrainingScreen();
 initHistoryScreen();
 initConfigScreen((config) => startWorkout(config));
+initBackupScreen();
 
 /**
  * Con el teclado virtual abierto el menú fijo abajo no tiene sentido
