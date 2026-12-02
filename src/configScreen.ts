@@ -187,8 +187,8 @@ export function initConfigScreen(onSave: (config: WorkoutConfig) => void): void 
   function wireSteppers(): void {
     document.querySelectorAll<HTMLElement>('.stepper').forEach((stepper) => {
       const targetId = stepper.dataset.for;
+      if (!targetId) return;
       // Los steppers de transiciones individuales se crean dinámicamente y se gestionan aparte.
-      if (!targetId || targetId.startsWith('series-rest-')) return;
       if (stepper.closest('#series-rests')) return;
       const input = document.getElementById(targetId) as HTMLInputElement | null;
       if (!input) return;

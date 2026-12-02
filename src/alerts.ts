@@ -44,6 +44,15 @@ function ensureAudio(): AudioContext | null {
 
 type ToneStep = { freq: number; duration: number; gap?: number; gain?: number; type?: OscillatorType };
 
+/** Amplificación global de las alertas: el volumen base se escuchaba muy bajo. */
+const MASTER_GAIN = 4;
+/** Tope para evitar recorte digital en el pico de cada tono. */
+const PEAK_LIMIT = 0.92;
+
+function peakGain(base: number): number {
+  return Math.min(PEAK_LIMIT, base * MASTER_GAIN);
+}
+
 function schedule(ctx: AudioContext, steps: ToneStep[]): void {
   let t = ctx.currentTime;
   for (const step of steps) {
@@ -52,7 +61,7 @@ function schedule(ctx: AudioContext, steps: ToneStep[]): void {
     osc.type = step.type ?? 'sine';
     osc.frequency.setValueAtTime(step.freq, t);
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(step.gain ?? 0.22, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(peakGain(step.gain ?? 0.22), t + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + step.duration);
     osc.connect(gain).connect(ctx.destination);
     osc.start(t);
@@ -150,7 +159,7 @@ export function playStarsSound(count: number): void {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(notes[i], t);
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.1, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(peakGain(0.1), t + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
       osc.connect(gain).connect(ctx.destination);
       osc.start(t);
@@ -162,7 +171,7 @@ export function playStarsSound(count: number): void {
       osc2.type = 'sine';
       osc2.frequency.setValueAtTime(notes[i] * 2, t);
       gain2.gain.setValueAtTime(0.0001, t);
-      gain2.gain.exponentialRampToValueAtTime(0.03, t + 0.02);
+      gain2.gain.exponentialRampToValueAtTime(peakGain(0.03), t + 0.02);
       gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
       osc2.connect(gain2).connect(ctx.destination);
       osc2.start(t);

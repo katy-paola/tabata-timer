@@ -74,18 +74,32 @@ h2 { font-size: 14px; margin: 16px 0 8px; color: var(--muted); text-transform: u
   flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px; min-height: 48px; padding: 6px 12px;
 }
-.stepper-value.has-clock { padding: 6px 52px; }
 .stepper-value input {
   width: 100%; background: transparent; border: 0; color: var(--text);
   font-size: 24px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; padding: 0; margin: 0;
 }
 .stepper-value input:focus { outline: none; }
+/* Flechas de los campos numéricos: no aportan y ensucian la vista. */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .clock {
   position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
   color: var(--muted); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right;
 }
+/* Campos de tiempo: se ve solo el reloj (mm:ss), nunca el valor dos veces.
+   El input sigue encima para poder escribir, pero su texto es transparente. */
+.stepper-value.has-clock { padding: 6px 12px; }
+.stepper-value.has-clock input { position: relative; z-index: 1; color: transparent; caret-color: transparent; }
+.stepper-value.has-clock .clock {
+  left: 12px; right: 12px;
+  color: var(--text); font-size: 24px; font-weight: 700; text-align: center;
+}
 
 .sticky-start { position: sticky; bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px); margin-top: 20px; z-index: 5; }
+/* Teclado abierto: sin menú fijo (taparía el teclado) y el botón de inicio baja al borde. */
+body.keyboard-open #bottom-nav { display: none; }
+body.keyboard-open .sticky-start { bottom: calc(8px + env(safe-area-inset-bottom)); }
 .start-btn { font-size: 20px; padding: 18px; border-radius: 16px; box-shadow: 0 8px 24px rgba(59, 228, 119, 0.25); }
 
 /* Ajustes */
